@@ -1,0 +1,43 @@
+/* Dashboard (Member C). Reuses .msg/.card bubbles from chat.css for transcripts. */
+/* ---------- admin ---------- */
+.admin { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+.admin header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.admin h1 { font-size: 22px; margin: 0; }
+.admin h1 small { display: block; font-size: 13px; color: var(--ink-2); font-weight: 400; margin-top: 2px; }
+.admin h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.pill { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); text-decoration: none; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.stat .v { font-size: 28px; font-weight: 700; }
+.stat .l { font-size: 12px; color: var(--ink-2); }
+.stat.alert .v { color: var(--danger); }
+.grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+.grid > div { min-width: 0; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; min-width: 0; }
+.panel + .panel { margin-top: 16px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+tr.new td { animation: flash 2.5s; }
+@keyframes flash { from { background: var(--brand-soft) } to { background: transparent } }
+.status { font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.status.booked { background: var(--ok-soft); color: var(--ok); }
+.status.cancelled { background: var(--warn-soft); color: var(--warn); }
+.empty { color: var(--ink-2); font-size: 13px; padding: 12px 0; }
+.handoff { border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+.handoff.emergency { background: var(--danger-soft); border-color: #fca5a5; }
+.handoff.urgent { background: var(--warn-soft); border-color: #fcd34d; }
+.handoff.resolved { opacity: .5; }
+.handoff .b { flex: 1; min-width: 0; }
+.handoff .u { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 5px 10px; font-size: 12px; }
+.conv { padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.conv:hover .fm { color: var(--brand); }
+.conv .fm { font-family: var(--latin), var(--urdu); line-height: 1.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conv .meta { color: var(--ink-2); font-size: 11px; }
+dialog { border: 0; border-radius: 20px; padding: 0; width: min(560px, calc(100% - 32px)); background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog .dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+dialog .msgs { max-height: 65vh; }

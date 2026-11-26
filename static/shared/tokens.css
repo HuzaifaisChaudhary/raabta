@@ -1,0 +1,43 @@
+/* SHARED design tokens + base. Change with team agreement. */
+:root {
+  --bg: #eef4f1;
+  --surface: #ffffff;
+  --surface-2: #f6faf8;
+  --ink: #16302a;
+  --ink-2: #4c6660;
+  --line: #d9e6e1;
+  --brand: #0f766e;
+  --brand-2: #14b8a6;
+  --brand-soft: #d6f3ee;
+  --user: #0f766e;
+  --user-ink: #ffffff;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --ok: #15803d;
+  --ok-soft: #dcfce7;
+  --shadow: 0 10px 30px rgba(15, 60, 50, .10);
+  --radius: 18px;
+  --latin: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1513; --surface: #12201d; --surface-2: #172925; --ink: #e5f2ee; --ink-2: #9fb8b1;
+    --line: #24403a; --brand: #2dd4bf; --brand-2: #5eead4; --brand-soft: #123d37; --user: #0f766e;
+    --warn-soft: #3b2a0a; --danger-soft: #3d1414; --ok-soft: #0f2e1b; --shadow: 0 10px 30px rgba(0,0,0,.4);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1513; --surface: #12201d; --surface-2: #172925; --ink: #e5f2ee; --ink-2: #9fb8b1;
+  --line: #24403a; --brand: #2dd4bf; --brand-2: #5eead4; --brand-soft: #123d37; --user: #0f766e;
+  --warn-soft: #3b2a0a; --danger-soft: #3d1414; --ok-soft: #0f2e1b; --shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--latin), var(--urdu); }
+.ur { font-family: var(--urdu); }
+button { font: inherit; cursor: pointer; }
+

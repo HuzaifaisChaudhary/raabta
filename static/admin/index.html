@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinic Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/shared/tokens.css?v=3">
+  <link rel="stylesheet" href="/static/chat/chat.css?v=3">
+  <link rel="stylesheet" href="/static/admin/admin.css?v=3">
+</head>
+<body>
+<div class="admin">
+  <header>
+    <h1>Muskaan Dental Clinic: front desk<small>Everything the Urdu AI assistant booked, flagged and discussed. Updates live.</small></h1>
+    <a class="pill" href="/" target="_blank">Open patient chat ↗</a>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <div class="grid">
+    <div>
+      <section class="panel">
+        <h2>Upcoming appointments</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Ref</th><th>Date</th><th>Time</th><th>Patient</th><th>Phone</th><th>Service</th><th>Doctor</th><th>Status</th></tr></thead>
+          <tbody id="appts"></tbody>
+        </table></div>
+        <div class="empty" id="apptsEmpty" hidden>No upcoming appointments yet. Book one from the patient chat.</div>
+      </section>
+    </div>
+    <div>
+      <section class="panel">
+        <h2>Needs a human</h2>
+        <div id="handoffs"></div>
+      </section>
+      <section class="panel">
+        <h2>Recent conversations</h2>
+        <div id="convs"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <div class="dh"><strong>Conversation</strong><button class="btn" onclick="dlg.close()">Close</button></div>
+  <div class="msgs" id="dlgMsgs"></div>
+</dialog>
+
+<script src="/static/admin/admin.js?v=3"></script>
+</body>
+</html>
