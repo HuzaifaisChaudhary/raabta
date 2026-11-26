@@ -20,7 +20,8 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 app = FastAPI(title="Muskaan - Urdu AI receptionist")
 core.init()
 
-app.include_router(core.router)                 # Member C: dashboard API, /ws/admin
+for r in core.routers:                          # Member C: dashboard API, login, /ws/admin
+    app.include_router(r)
 for r in channels.get_routers():                # Member B: /api/chat, /api/tts, /webhooks/whatsapp
     app.include_router(r)
 # Member A: brain has no HTTP routes; it is called through app/inbox.py

@@ -72,4 +72,31 @@ print("channels contract")
 check("send_outbound web ok", channels.send_outbound("web:x", "hi") is True)
 check("routers mount", len(channels.get_routers()) >= 2)
 
+print("analytics (core)")
+from app.core import analytics, auth, documents  # noqa: E402
+a = analytics.summary(7)
+check("analytics counts conversations", a["conversations"] >= 1 and len(a["hours"]) == 24)
+check("latency recorded for bot replies", a["avg_latency_ms"] is not None)
+
+print("documents (core -> brain)")
+d = documents.add_document("prices.txt", "Braces Rs 150,000\nبریسز".encode())
+check("text document stored", d["chars"] > 0)
+check("brain can list document text", "Braces" in documents.list_documents()[0]["text"])
+try:
+    documents.add_document("virus.exe", b"MZ")
+    check("bad file type rejected", False)
+except documents.DocumentError:
+    check("bad file type rejected", True)
+
+print("staff PIN")
+os.environ["ADMIN_PIN"] = "4321"
+token = auth.check_pin("4321")
+check("right PIN gives token", bool(token))
+try:
+    auth.check_pin("0000")
+    check("wrong PIN refused", False)
+except Exception:
+    check("wrong PIN refused", True)
+os.environ.pop("ADMIN_PIN")
+
 print(f"\nALL {ok} CHECKS PASSED")

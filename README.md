@@ -15,7 +15,10 @@ Most Pakistani small businesses (clinics, salons, pharmacies, schools) handle cu
 | 📅 Real bookings | Checks free 30-minute slots per doctor and books, looks up, reschedules and cancels with a reference code (e.g. `MD-7K2QX`) |
 | 🧠 Understands dates | Handles "kal shaam", "اگلے پیر", "this Friday" and similar |
 | 🚨 Safety | Spots red-flag symptoms, points the patient to 1122 or a hospital ER, and raises an emergency alert on the staff dashboard. Never diagnoses or prescribes. |
-| 🖥️ Front-desk dashboard | Live list of bookings, "needs a human" alerts, and full chat transcripts (`/admin`) |
+| 🖥️ Live front-desk dashboard | Bilingual (English/Urdu), PIN-protected. Bookings, alerts and chats update instantly over WebSocket, with pop-up alerts for emergencies and new bookings (`/admin`) |
+| 🙋 Human takeover | Staff take over any chat, reply as a person (the patient sees it live), then hand back to the bot |
+| 📊 Analytics | Share of chats handled fully by the bot, bookings made by the bot, reply time, languages used, top topics, busiest hours |
+| 📚 Knowledge base | Staff upload price lists or policies (PDF/TXT/MD/CSV); the text is stored for the assistant to answer from |
 | 🔌 Offline demo mode | With no API key, a keyword-based fallback so the UI can still be shown |
 
 ## Architecture
@@ -25,7 +28,7 @@ Browser (chat UI, Web Speech API)  ──►  FastAPI  ──►  Claude Message
                                            │                 │ calls tools
                                            ▼                 ▼
                                    SQLite (appointments, conversations, handoffs)
-Admin dashboard (/admin) ◄── polls ────────┘
+Admin dashboard (/admin) ◄── WebSocket ────┘
 ```
 
 The code is split into three modules, one per team member, that talk only through `app/contracts.py` and the hub `app/inbox.py`:
@@ -34,10 +37,10 @@ The code is split into three modules, one per team member, that talk only throug
 |---|---|---|
 | `app/brain/` | Member A | Claude agent loop (`agent.py`), system prompt (`prompts.py`), tool schemas (`tools.py`) |
 | `app/channels/` | Member B | Web chat API (`web.py`), voice/TTS (`voice.py`), outbound sending, WhatsApp webhook |
-| `app/core/` | Member C | SQLite (`db.py`), booking engine with validation (`booking.py`), clinic data (`business.py`), conversation store + live events (`store.py`), dashboard API + `/ws/admin` (`admin_api.py`) |
+| `app/core/` | Member C | SQLite (`db.py`), booking engine with validation (`booking.py`), clinic data (`business.py`), conversation store + live events (`store.py`), dashboard API + `/ws/admin` (`admin_api.py`), analytics (`analytics.py`), document upload (`documents.py`), staff PIN (`auth.py`) |
 | `static/chat/`, `static/admin/` | B, C | Patient chat and staff dashboard (plain HTML/JS) |
 
-Run `python -m tests.smoke_test` before every merge. It checks that the modules still fit together, needs no API key, and should report 13 passing checks.
+Run `python -m tests.smoke_test` before every merge. It checks that the modules still fit together, needs no API key, and should report 20 passing checks.
 
 ## Run it
 
@@ -47,13 +50,13 @@ Requires Python 3.10+.
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env        # then put your ANTHROPIC_API_KEY in .env
+copy .env.example .env        # then set ANTHROPIC_API_KEY and ADMIN_PIN in .env
 python -m app.core.seed            # optional: sample appointments for the dashboard
 uvicorn app.main:app --reload --port 8000
 ```
 
 - Patient chat: http://localhost:8000
-- Clinic dashboard: http://localhost:8000/admin
+- Clinic dashboard: http://localhost:8000/admin (asks for `ADMIN_PIN`; open without a PIN if it is left empty)
 
 Without `ANTHROPIC_API_KEY`, the app runs in **demo mode** (badge shows "Demo"). Voice input needs Chrome or Edge.
 
@@ -76,6 +79,8 @@ Without `ANTHROPIC_API_KEY`, the app runs in **demo mode** (badge shows "Demo").
 | Web Speech API (built into Chrome/Edge) | Speech-to-text (`ur-PK`) and browser text-to-speech | Browser built-in; Chrome sends audio to Google for recognition |
 | [Google Fonts](https://fonts.google.com): Noto Nastaliq Urdu, Inter | Urdu Nastaliq and Latin typography | SIL Open Font License |
 | SQLite (Python standard library) | Storage | Public domain |
+| [pypdf](https://github.com/py-pdf/pypdf) | Extract text from uploaded clinic PDFs | BSD-3 |
+| [python-multipart](https://github.com/Kludex/python-multipart) | File uploads in FastAPI | Apache-2.0 |
 | AI coding assistant: Claude Code | Used to help write this codebase | n/a |
 
 The clinic, its doctors, prices and phone numbers are **fictional** demo data.
@@ -84,5 +89,5 @@ The clinic, its doctors, prices and phone numbers are **fictional** demo data.
 
 - WhatsApp channel (WhatsApp Business API / Twilio) using the same `agent.chat()` function
 - Automated SMS/WhatsApp reminders the day before an appointment
-- Staff login for the dashboard (it is currently open, which is fine for local demo use only)
+- One shared staff PIN; per-staff accounts and HTTPS are needed before real use
 - Speech recognition and synthesis quality for Urdu depends on the browser and Google's services

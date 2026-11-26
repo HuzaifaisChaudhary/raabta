@@ -3,3 +3,5 @@ uvicorn[standard]>=0.30
 anthropic>=2.14
 python-dotenv>=1.0
 gTTS>=2.5
+python-multipart>=0.0.9
+pypdf>=5.0

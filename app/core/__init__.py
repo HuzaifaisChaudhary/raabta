@@ -7,16 +7,19 @@ Public API (other modules may import only these):
                                              cancel_appointment, reschedule_appointment, escalate_to_human,
                                              BookingError
     store.ensure_conversation / store_message / get_messages / is_human_active / set_human_active / publish
-    router                                   FastAPI router (dashboard API + /ws/admin)
+    documents.list_documents() / get_document()   clinic documents uploaded by staff (for the brain's RAG)
+    routers                                  FastAPI routers (dashboard API, login, /ws/admin)
 """
 
-from . import booking, db, store
-from .admin_api import router
+from . import booking, db, documents, store
+from .admin_api import public, router
 from .business import get_business, now_pkt
+
+routers = [public, router]
 
 
 def init() -> None:
     db.init_db()
 
 
-__all__ = ["booking", "store", "router", "get_business", "now_pkt", "init", "db"]
+__all__ = ["booking", "store", "documents", "routers", "router", "get_business", "now_pkt", "init", "db"]

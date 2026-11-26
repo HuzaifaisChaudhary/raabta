@@ -69,4 +69,5 @@ class StoredMessage(BaseModel):
     intent: str | None = None
     is_voice: bool = False
     events: list[Event] = Field(default_factory=list)
+    latency_ms: int | None = None             # bot replies only: time to answer (analytics)
     at: datetime = Field(default_factory=datetime.utcnow)

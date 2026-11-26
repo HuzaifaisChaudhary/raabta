@@ -29,10 +29,12 @@ def ensure_conversation(conversation_id: str, channel: str, user_phone: str | No
 def store_message(m: StoredMessage) -> int:
     with db.connect() as c:
         cur = c.execute(
-            """INSERT INTO messages(conversation_id, role, text, channel, language, intent, is_voice, events, at)
-               VALUES (?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO messages(conversation_id, role, text, channel, language, intent, is_voice, events,
+                                   latency_ms, at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)""",
             (m.conversation_id, m.role, m.text, m.channel, m.language, m.intent, int(m.is_voice),
-             json.dumps([e.model_dump(mode="json") for e in m.events], ensure_ascii=False), m.at.isoformat()),
+             json.dumps([e.model_dump(mode="json") for e in m.events], ensure_ascii=False), m.latency_ms,
+             m.at.isoformat()),
         )
         c.execute("UPDATE conversations SET updated_at=datetime('now') WHERE conversation_id=?", (m.conversation_id,))
         mid = cur.lastrowid

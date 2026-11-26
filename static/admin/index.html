@@ -7,48 +7,122 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/shared/tokens.css?v=3">
-  <link rel="stylesheet" href="/static/chat/chat.css?v=3">
-  <link rel="stylesheet" href="/static/admin/admin.css?v=3">
+  <link rel="stylesheet" href="/static/shared/tokens.css?v=5">
+  <link rel="stylesheet" href="/static/chat/chat.css?v=5">
+  <link rel="stylesheet" href="/static/admin/admin.css?v=5">
 </head>
 <body>
-<div class="admin">
-  <header>
-    <h1>Muskaan Dental Clinic: front desk<small>Everything the Urdu AI assistant booked, flagged and discussed. Updates live.</small></h1>
-    <a class="pill" href="/" target="_blank">Open patient chat ↗</a>
-  </header>
 
-  <section class="stats" id="stats"></section>
-
-  <div class="grid">
-    <div>
-      <section class="panel">
-        <h2>Upcoming appointments</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Ref</th><th>Date</th><th>Time</th><th>Patient</th><th>Phone</th><th>Service</th><th>Doctor</th><th>Status</th></tr></thead>
-          <tbody id="appts"></tbody>
-        </table></div>
-        <div class="empty" id="apptsEmpty" hidden>No upcoming appointments yet. Book one from the patient chat.</div>
-      </section>
-    </div>
-    <div>
-      <section class="panel">
-        <h2>Needs a human</h2>
-        <div id="handoffs"></div>
-      </section>
-      <section class="panel">
-        <h2>Recent conversations</h2>
-        <div id="convs"></div>
-      </section>
-    </div>
-  </div>
+<!-- PIN login -->
+<div class="login" id="login" hidden>
+  <form class="login-card" id="loginForm">
+    <div class="login-title">Staff login <span class="ur">· عملے کا لاگ ان</span></div>
+    <p class="login-sub">Enter the clinic PIN to open the front desk.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN">
+    <div class="login-err" id="loginErr" role="alert"></div>
+    <button class="btn primary" type="submit">Open dashboard <span class="ur">· کھولیں</span></button>
+  </form>
 </div>
 
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<div class="admin" id="app" hidden>
+  <header>
+    <h1>Muskaan Dental Clinic <span class="ur">· مسکان ڈینٹل کلینک</span>
+      <small>Front desk: everything the Urdu AI assistant booked, flagged and discussed.</small></h1>
+    <div class="head-actions">
+      <span class="live" id="live" title="Live connection"><i></i><span id="liveText">Connecting…</span></span>
+      <a class="pill" href="/" target="_blank">Patient chat ↗</a>
+      <button class="btn" id="logout" hidden>Log out</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab" data-tab="desk" aria-selected="true">Front desk <span class="ur">· استقبالیہ</span></button>
+    <button role="tab" class="tab" data-tab="analytics" aria-selected="false">Analytics <span class="ur">· تجزیہ</span></button>
+    <button role="tab" class="tab" data-tab="knowledge" aria-selected="false">Knowledge base <span class="ur">· معلومات</span></button>
+  </nav>
+
+  <!-- FRONT DESK -->
+  <section class="tabpanel" id="tab-desk">
+    <section class="stats" id="stats"></section>
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <h2>Upcoming appointments <span class="ur">· آنے والی اپائنٹمنٹس</span></h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Ref</th><th>Date</th><th>Time</th><th>Patient</th><th>Phone</th><th>Service</th><th>Doctor</th><th>By</th><th>Status</th></tr></thead>
+            <tbody id="appts"></tbody>
+          </table></div>
+          <div class="empty" id="apptsEmpty" hidden>No upcoming appointments yet. Book one from the patient chat.</div>
+        </section>
+      </div>
+      <div>
+        <section class="panel">
+          <h2>Needs a human <span class="ur">· عملے کی ضرورت</span></h2>
+          <div id="handoffs"></div>
+        </section>
+        <section class="panel">
+          <h2>Conversations <span class="ur">· گفتگو</span></h2>
+          <div id="convs"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="tabpanel" id="tab-analytics" hidden>
+    <div class="filters">
+      <label>Period <span class="ur">· مدت</span>
+        <select id="range"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select>
+      </label>
+    </div>
+    <section class="stats" id="kpis"></section>
+    <div class="charts">
+      <section class="panel chart-panel"><h2>Languages patients use <span class="ur">· زبانیں</span></h2><div class="chart" id="chLang"></div></section>
+      <section class="panel chart-panel"><h2>What patients ask about <span class="ur">· موضوعات</span></h2><div class="chart" id="chIntent"></div></section>
+      <section class="panel chart-panel wide"><h2>Messages by hour of day, Pakistan time <span class="ur">· اوقات</span></h2><div class="chart" id="chHours"></div></section>
+    </div>
+  </section>
+
+  <!-- KNOWLEDGE BASE -->
+  <section class="tabpanel" id="tab-knowledge" hidden>
+    <section class="panel">
+      <h2>Clinic documents <span class="ur">· کلینک کی دستاویزات</span></h2>
+      <p class="hint">Upload price lists, policies or FAQs. The assistant answers patients from these documents.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".pdf,.txt,.md,.csv" hidden>
+        <strong>Drop a file here or click to choose</strong>
+        <span class="ur">فائل یہاں ڈالیں</span>
+        <span class="hint">PDF, TXT, MD or CSV, up to 5 MB</span>
+      </label>
+      <div class="upload-msg" id="uploadMsg" role="status"></div>
+      <div id="docs"></div>
+    </section>
+  </section>
+</div>
+
+<!-- Conversation + takeover -->
 <dialog id="dlg">
-  <div class="dh"><strong>Conversation</strong><button class="btn" onclick="dlg.close()">Close</button></div>
+  <div class="dh">
+    <div>
+      <strong id="dlgTitle">Conversation</strong>
+      <div class="meta" id="dlgMeta"></div>
+    </div>
+    <div class="dh-actions">
+      <span class="mode-pill" id="dlgMode"></span>
+      <button class="btn" id="dlgToggle"></button>
+      <button class="btn" id="dlgClose" aria-label="Close">✕</button>
+    </div>
+  </div>
   <div class="msgs" id="dlgMsgs"></div>
+  <form class="staff-composer" id="staffForm">
+    <textarea id="staffText" rows="2" dir="auto" placeholder="Reply as staff… / عملے کی طرف سے جواب" aria-label="Staff reply"></textarea>
+    <button class="btn primary" type="submit">Send <span class="ur">· بھیجیں</span></button>
+  </form>
+  <div class="composer-note" id="composerNote"></div>
 </dialog>
 
-<script src="/static/admin/admin.js?v=3"></script>
+<script src="/static/admin/admin.js?v=5"></script>
 </body>
 </html>

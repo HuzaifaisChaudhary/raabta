@@ -29,7 +29,7 @@ def receive(msg: IncomingMessage) -> AgentReply | None:
     reply = brain.handle_message(msg)
     store.store_message(StoredMessage(conversation_id=msg.conversation_id, role="bot", text=reply.text,
                                       channel=msg.channel, language=reply.language, intent=reply.intent,
-                                      is_voice=msg.is_voice, events=reply.events))
+                                      is_voice=msg.is_voice, events=reply.events, latency_ms=reply.latency_ms))
     for ev in reply.events:
         store.publish(ev)
     log.info("%s [%s/%s] %sms", msg.conversation_id, reply.intent, reply.language, reply.latency_ms)
