@@ -115,7 +115,13 @@ function renderAppts(list) {
     [a.ref, `${a.day.slice(0, 3)} ${a.date}`, a.time_12h, a.patient_name, a.phone, a.service, a.doctor]
       .forEach((v) => tr.append(el("td", "", v)));
     tr.append(el("td", "", a.source === "chatbot" ? "🤖 Bot" : "Desk"));
-    const td = el("td"); td.append(el("span", `status ${a.status}`, a.status)); tr.append(td);
+    const td = el("td");
+    const st = a.status === "booked" && a.confirmed ? "confirmed" : a.status;
+    td.append(el("span", `status ${st}`, st === "confirmed" ? "✓ confirmed" : st));
+    if (a.reminder_sent_at && a.status === "booked") {
+      const r = el("span", "reminded", "🔔"); r.title = "Reminder sent"; td.append(r);
+    }
+    tr.append(td);
     tb.append(tr);
   }
   seenRows = keys;
@@ -435,6 +441,9 @@ function onEvent(ev) {
       () => ev.conversation_id && openConv(ev.conversation_id));
     document.title = "🚨 Emergency · Clinic Dashboard";
     setTimeout(() => document.title = "Clinic Dashboard", 15000);
+  } else if (ev.type === "confirmed" && ev.data && ev.data.appointment) {
+    const a = ev.data.appointment;
+    toast("Confirmed · تصدیق", `${a.patient_name} will come ${a.day} ${a.time_12h}`, "ok");
   } else if (ev.type === "booked" && ev.data && ev.data.appointment) {
     const a = ev.data.appointment;
     toast("New booking · نئی بکنگ", `${a.patient_name}, ${a.day} ${a.time_12h} with ${a.doctor}`, "ok");

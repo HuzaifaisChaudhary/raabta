@@ -68,6 +68,26 @@ try:
 except booking.BookingError:
     check("bad phone rejected", True)
 
+print("confirm + reminders (core functions for A and B)")
+ref = res["appointment"]["ref"]
+due = booking.appointments_needing_reminder(for_date=ds)
+check("appointment needs a reminder", any(a["ref"] == ref for a in due))
+check("reminder gives WhatsApp conversation id",
+      next(a for a in due if a["ref"] == ref)["whatsapp_conversation_id"] == "wa:+923001234567")
+check("first mark_reminder_sent claims it", booking.mark_reminder_sent(ref) is True)
+check("second mark is refused (no double send)", booking.mark_reminder_sent(ref) is False)
+check("no longer due after sending", all(a["ref"] != ref for a in booking.appointments_needing_reminder(for_date=ds)))
+conf = booking.confirm_appointment(ref, "03001234567")
+check("confirm works + emits confirmed event", conf["appointment"]["confirmed"] and conf["event"]["type"] == "confirmed")
+try:
+    booking.confirm_appointment(ref, "03009999999")
+    check("confirm with wrong phone refused", False)
+except booking.BookingError:
+    check("confirm with wrong phone refused", True)
+other = next(s for s in booking.free_slots("dr-ayesha", day) if s != res["appointment"]["time"])
+moved = booking.reschedule_appointment(ref, "03001234567", ds, other)["appointment"]
+check("reschedule resets confirmation and reminder", not moved["confirmed"] and moved["reminder_sent_at"] is None)
+
 print("channels contract")
 check("send_outbound web ok", channels.send_outbound("web:x", "hi") is True)
 check("routers mount", len(channels.get_routers()) >= 2)
