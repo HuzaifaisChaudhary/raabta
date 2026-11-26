@@ -103,6 +103,8 @@ def appt_public(row) -> dict:
         "time": row["time"],
         "time_12h": to_12h(row["time"]),
         "status": row["status"],
+        "confirmed": bool(row["confirmed"]),
+        "reminder_sent_at": row["reminder_sent_at"],
     }
 
 
@@ -210,10 +212,43 @@ def reschedule_appointment(ref: str, phone: str, new_date: str, new_time: str) -
     if new_time not in free_slots(row["doctor_id"], parse_date(new_date)):
         raise BookingError("New slot not available with the same doctor. Call check_availability first.")
     with db.connect() as c:
-        c.execute("UPDATE appointments SET date=?, time=? WHERE id=?", (new_date, new_time, row["id"]))
+        # New time = needs a fresh reminder and a fresh confirmation.
+        c.execute("UPDATE appointments SET date=?, time=?, confirmed=0, reminder_sent_at=NULL WHERE id=?",
+                  (new_date, new_time, row["id"]))
         row = c.execute("SELECT * FROM appointments WHERE id=?", (row["id"],)).fetchone()
     appt = appt_public(row)
     return {"success": True, "appointment": appt, "event": {"type": "rescheduled", "appointment": appt}}
+
+
+def confirm_appointment(ref: str, phone: str) -> dict:
+    """Patient confirmed they will come (e.g. replied "جی" to a reminder). For Member A's tool."""
+    row = _get_owned(ref, phone)
+    with db.connect() as c:
+        c.execute("UPDATE appointments SET confirmed=1 WHERE id=?", (row["id"],))
+        row = c.execute("SELECT * FROM appointments WHERE id=?", (row["id"],)).fetchone()
+    appt = appt_public(row)
+    return {"success": True, "appointment": appt, "event": {"type": "confirmed", "appointment": appt}}
+
+
+def appointments_needing_reminder(for_date: str | None = None) -> list[dict]:
+    """Booked appointments on `for_date` (default: tomorrow, Pakistan time) with no reminder sent yet.
+    For Member B's reminder sender. Each item also carries `whatsapp_conversation_id` ("wa:+92...")."""
+    day = for_date or (now_pkt() + timedelta(days=1)).strftime("%Y-%m-%d")
+    with db.connect() as c:
+        rows = c.execute(
+            """SELECT * FROM appointments WHERE date=? AND status='booked' AND reminder_sent_at IS NULL
+               ORDER BY time""", (day,)).fetchall()
+    return [appt_public(r) | {"whatsapp_conversation_id": "wa:+92" + r["phone"][1:]} for r in rows]
+
+
+def mark_reminder_sent(ref: str) -> bool:
+    """Record that the reminder went out. Returns False if it was already marked, so a second
+    sender (or a retry) can tell and skip: no patient gets the same reminder twice."""
+    with db.connect() as c:
+        cur = c.execute(
+            "UPDATE appointments SET reminder_sent_at=datetime('now') WHERE ref=? AND reminder_sent_at IS NULL",
+            ((ref or "").upper().strip(),))
+    return cur.rowcount == 1
 
 
 def escalate_to_human(reason: str, urgency: str = "normal", patient_phone: str = "", summary: str = "",

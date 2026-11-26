@@ -146,3 +146,5 @@ dialog .msgs { min-height: 240px; }
 .doc .b { flex: 1; min-width: 0; }
 .doc-name { font-weight: 600; font-size: 14px; }
 .doc-preview { font-size: 12px; color: var(--ink-2); margin-top: 4px; white-space: pre-wrap; max-height: 3.6em; overflow: hidden; line-height: 1.8; }
+.status.confirmed { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.reminded { margin-left: 6px; font-size: 12px; }

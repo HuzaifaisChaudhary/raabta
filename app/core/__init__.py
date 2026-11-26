@@ -5,7 +5,8 @@ Public API (other modules may import only these):
     get_business(business_id) -> dict        business profile + knowledge text
     booking.*                                check_availability, book_appointment, find_appointments,
                                              cancel_appointment, reschedule_appointment, escalate_to_human,
-                                             BookingError
+                                             confirm_appointment (A), appointments_needing_reminder +
+                                             mark_reminder_sent (B), BookingError
     store.ensure_conversation / store_message / get_messages / is_human_active / set_human_active / publish
     documents.list_documents() / get_document()   clinic documents uploaded by staff (for the brain's RAG)
     routers                                  FastAPI routers (dashboard API, login, /ws/admin)
