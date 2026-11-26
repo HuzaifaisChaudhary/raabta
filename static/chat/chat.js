@@ -82,9 +82,15 @@ async function send(text) {
     sessionId = data.session_id;
     try { sessionStorage.setItem("muskaan_sid", sessionId); } catch (_) {}
     typing.remove();
-    addMsg("bot", data.reply);
-    (data.events || []).forEach(addCard);
-    if (speakReplies) speak(data.reply);
+    if (data.reply == null) {
+      // A staff member has taken over; their answer arrives through pollStaff().
+      if (!staffNoticeShown) { addMsg("bot", "آپ کا پیغام کلینک کے عملے تک پہنچ گیا ہے، وہ ابھی جواب دیں گے۔"); staffNoticeShown = true; }
+    } else {
+      addMsg("bot", data.reply);
+      (data.events || []).forEach(addCard);
+      if (speakReplies) speak(data.reply);
+    }
+    pollStaff();
   } catch (e) {
     typing.remove();
     addMsg("bot", "معذرت، کنکشن کا مسئلہ ہے۔ دوبارہ کوشش کریں۔");
@@ -100,6 +106,33 @@ input.addEventListener("keydown", (e) => {
 function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; }
 input.addEventListener("input", autosize);
 document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => send(c.textContent)));
+
+// ---------- staff replies (human takeover from the clinic dashboard) ----------
+let lastStaffId = null, staffNoticeShown = false;
+async function pollStaff() {
+  if (!sessionId) return;
+  try {
+    const r = await fetch(`/api/chat/${encodeURIComponent(sessionId)}/messages?after=${lastStaffId || 0}`);
+    if (!r.ok) return;
+    const { messages, human_active } = await r.json();
+    if (lastStaffId === null) { // first poll after page load: don't replay old replies
+      lastStaffId = messages.length ? messages.at(-1).id : 0;
+      return;
+    }
+    for (const m of messages) {
+      const b = addMsg("bot", m.text);
+      b.classList.add("staff-msg");
+      const who = document.createElement("div");
+      who.className = "who"; who.textContent = "👩‍⚕️ Clinic staff · عملہ";
+      b.prepend(who);
+      lastStaffId = m.id;
+      if (speakReplies) speak(m.text);
+    }
+    if (!human_active) staffNoticeShown = false;
+  } catch (_) {}
+}
+setInterval(pollStaff, 3000);
+pollStaff();
 
 // ---------- voice output ----------
 let audio = null;
