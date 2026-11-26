@@ -16,7 +16,7 @@ _loop: asyncio.AbstractEventLoop | None = None
 
 
 def ensure_conversation(conversation_id: str, channel: str, user_phone: str | None = None,
-                        business_id: str = "muskaan-dental") -> None:
+                        business_id: str = "raabta-dental") -> None:
     with db.connect() as c:
         c.execute(
             """INSERT INTO conversations(conversation_id, business_id, channel, user_phone) VALUES (?,?,?,?)

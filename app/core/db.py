@@ -10,7 +10,7 @@ DB_PATH = Path(__file__).resolve().parents[2] / "data" / "clinic.db"
 CORE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS appointments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     ref TEXT UNIQUE NOT NULL,
     patient_name TEXT NOT NULL,
     phone TEXT NOT NULL,
@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS idx_appt_phone ON appointments(phone);
 
 CREATE TABLE IF NOT EXISTS messages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     conversation_id TEXT NOT NULL,
     role TEXT NOT NULL,          -- patient | bot | staff
     text TEXT NOT NULL,
@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_msg_conv ON messages(conversation_id, id);
 
 CREATE TABLE IF NOT EXISTS conversations (
     conversation_id TEXT PRIMARY KEY,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     channel TEXT NOT NULL,
     user_phone TEXT,
     human_active INTEGER NOT NULL DEFAULT 0,   -- 1 = staff took over, bot stays silent
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS conversations (
 
 CREATE TABLE IF NOT EXISTS handoffs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     conversation_id TEXT,
     reason TEXT NOT NULL,
     urgency TEXT NOT NULL,          -- normal | urgent | emergency
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS handoffs (
 
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     filename TEXT NOT NULL,
     mime TEXT,
     text TEXT NOT NULL,          -- extracted plain text; the brain indexes this
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS documents (
 
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    business_id TEXT NOT NULL DEFAULT 'muskaan-dental',
+    business_id TEXT NOT NULL DEFAULT 'raabta-dental',
     type TEXT NOT NULL,
     conversation_id TEXT,
     data TEXT NOT NULL DEFAULT '{}',

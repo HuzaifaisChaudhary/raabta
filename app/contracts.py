@@ -31,7 +31,7 @@ EventType = Literal[
 
 class IncomingMessage(BaseModel):
     """What every channel hands to the inbox. Built by Member B's adapters."""
-    business_id: str = "muskaan-dental"
+    business_id: str = "raabta-dental"
     channel: Channel = "web"
     conversation_id: str                      # web session id, or "wa:+923001234567"
     user_phone: str | None = None             # known on WhatsApp, None on web
@@ -44,7 +44,7 @@ class IncomingMessage(BaseModel):
 class Event(BaseModel):
     type: EventType
     conversation_id: str | None = None
-    business_id: str = "muskaan-dental"
+    business_id: str = "raabta-dental"
     data: dict[str, Any] = Field(default_factory=dict)
     at: datetime = Field(default_factory=datetime.utcnow)
 

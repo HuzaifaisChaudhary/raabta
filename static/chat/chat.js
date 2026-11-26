@@ -3,7 +3,7 @@ const msgs = $("#msgs"), input = $("#input"), form = $("#form"), mic = $("#mic")
 const URDU_RE = /[؀-ۿ]/;
 
 let sessionId = null;
-try { sessionId = sessionStorage.getItem("muskaan_sid"); } catch (_) {}
+try { sessionId = sessionStorage.getItem("raabta_sid"); } catch (_) {}
 let speakReplies = false;
 let micLang = "ur-PK";
 let busy = false;
@@ -80,7 +80,7 @@ async function send(text) {
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     sessionId = data.session_id;
-    try { sessionStorage.setItem("muskaan_sid", sessionId); } catch (_) {}
+    try { sessionStorage.setItem("raabta_sid", sessionId); } catch (_) {}
     typing.remove();
     if (data.reply == null) {
       // A staff member has taken over; their answer arrives through pollStaff().
@@ -207,4 +207,4 @@ fetch("/api/health").then((r) => r.json()).then((h) => {
   $("#mode").textContent = h.mode === "claude" ? "AI" : "Demo";
 }).catch(() => {});
 
-addMsg("bot", "السلام علیکم! میں مسکان ہوں، مسکان ڈینٹل کلینک کی اسسٹنٹ۔\nاپائنٹمنٹ بک کروانی ہو، فیس یا اوقات پوچھنے ہوں، یا دانت کا کوئی مسئلہ ہو، اردو، رومن اردو یا انگریزی میں لکھیں یا 🎤 دبا کر بولیں۔");
+addMsg("bot", "السلام علیکم! میں رابطہ ہوں، رابطہ ڈینٹل کلینک کی اسسٹنٹ۔\nاپائنٹمنٹ بک کروانی ہو، فیس یا اوقات پوچھنے ہوں، یا دانت کا کوئی مسئلہ ہو، اردو، رومن اردو یا انگریزی میں لکھیں یا 🎤 دبا کر بولیں۔");

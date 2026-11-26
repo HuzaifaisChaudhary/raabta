@@ -83,7 +83,7 @@ function selectTab(name) {
   activeTab = name;
   document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === name));
   document.querySelectorAll(".tabpanel").forEach((p) => p.hidden = p.id !== "tab-" + name);
-  try { localStorage.setItem("muskaan_tab", name); } catch (_) {}
+  try { localStorage.setItem("raabta_tab", name); } catch (_) {}
   refresh();
 }
 
@@ -458,7 +458,7 @@ async function start() {
   try { await loadDesk(); } catch (_) { return; } // 401 shows the login screen
   $("#login").hidden = true; $("#app").hidden = false;
   let saved = "desk";
-  try { saved = localStorage.getItem("muskaan_tab") || "desk"; } catch (_) {}
+  try { saved = localStorage.getItem("raabta_tab") || "desk"; } catch (_) {}
   selectTab(saved);
   if (!ws) connect();
   clearInterval(pollTimer);

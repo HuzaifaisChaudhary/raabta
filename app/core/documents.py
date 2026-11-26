@@ -43,7 +43,7 @@ def extract_text(filename: str, data: bytes) -> tuple[str, int | None]:
     raise DocumentError("Could not decode the text file.")
 
 
-def add_document(filename: str, data: bytes, mime: str | None = None, business_id: str = "muskaan-dental") -> dict:
+def add_document(filename: str, data: bytes, mime: str | None = None, business_id: str = "raabta-dental") -> dict:
     filename = re.sub(r"[^\w.\- ()؀-ۿ]", "_", (filename or "document").strip())[:120]
     if not data:
         raise DocumentError("The file is empty.")
@@ -69,7 +69,7 @@ def _public(row, with_text: bool) -> dict:
     return d
 
 
-def list_documents(business_id: str = "muskaan-dental", with_text: bool = True) -> list[dict]:
+def list_documents(business_id: str = "raabta-dental", with_text: bool = True) -> list[dict]:
     with db.connect() as c:
         rows = c.execute("SELECT * FROM documents WHERE business_id=? ORDER BY id DESC", (business_id,)).fetchall()
     return [_public(r, with_text) for r in rows]

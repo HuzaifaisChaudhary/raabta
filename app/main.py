@@ -17,7 +17,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
-app = FastAPI(title="Muskaan - Urdu AI receptionist")
+app = FastAPI(title="Raabta - Urdu AI receptionist")
 core.init()
 
 for r in core.routers:                          # Member C: dashboard API, login, /ws/admin

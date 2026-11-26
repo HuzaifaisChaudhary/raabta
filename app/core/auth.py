@@ -12,7 +12,7 @@ import time
 
 from fastapi import HTTPException, Request, WebSocket
 
-COOKIE = "muskaan_staff"
+COOKIE = "raabta_staff"
 _SALT = secrets.token_bytes(32)
 _failures: list[float] = []
 MAX_FAILURES, WINDOW_S = 5, 300

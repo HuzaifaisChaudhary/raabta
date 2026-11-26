@@ -21,7 +21,7 @@ TOOL_DEFS = [
     },
     {
         "name": "book_appointment",
-        "description": "Book an appointment after the patient confirmed the details. Returns a reference code (e.g. MD-7K2QX) to share with the patient.",
+        "description": "Book an appointment after the patient confirmed the details. Returns a reference code (e.g. RD-7K2QX) to share with the patient.",
         "input_schema": {
             "type": "object",
             "properties": {

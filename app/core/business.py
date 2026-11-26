@@ -8,8 +8,8 @@ from datetime import datetime, timedelta, timezone
 PKT = timezone(timedelta(hours=5))  # Pakistan Standard Time, no DST
 
 CLINIC = {
-    "name_en": "Muskaan Dental Clinic",
-    "name_ur": "مسکان ڈینٹل کلینک",
+    "name_en": "Raabta Dental Clinic",
+    "name_ur": "رابطہ ڈینٹل کلینک",
     "address": "Plot 21, Main Boulevard, Gulberg III, Lahore (near Liberty Chowk)",
     "phone": "0300-1234567",
     "whatsapp": "0300-1234567",
@@ -114,7 +114,7 @@ Appointment slots are {CLINIC['slot_minutes']} minutes.
 """
 
 
-BUSINESS_ID = "muskaan-dental"
+BUSINESS_ID = "raabta-dental"
 
 
 def get_business(business_id: str = BUSINESS_ID) -> dict:

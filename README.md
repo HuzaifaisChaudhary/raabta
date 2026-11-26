@@ -1,10 +1,12 @@
-# Muskaan: an Urdu AI customer-service agent for clinics
+# Raabta (رابطہ): the Urdu AI receptionist for Pakistani businesses
+
+*Raabta* means "contact" or "connection" in Urdu.
 
 **Track:** Urdu & Regional Tech
 
 Most Pakistani small businesses (clinics, salons, pharmacies, schools) handle customers through one overloaded receptionist on WhatsApp and phone calls. Patients write in Urdu, Roman Urdu or a mix of both with English, at all hours. Existing chatbots are English-only or follow rigid menus.
 
-**Muskaan** is an AI receptionist that chats naturally in **Urdu script, Roman Urdu and English** (it replies in whatever the patient uses), takes **voice input and gives spoken replies in Urdu**, and does real work: it **checks live availability, books, reschedules and cancels appointments, answers questions about fees, timings and doctors, and escalates emergencies to staff**. The demo is set up for a dental clinic in Lahore. Retargeting it to another business means swapping one knowledge file (`app/clinic.py`).
+**Raabta** is an AI receptionist that chats naturally in **Urdu script, Roman Urdu and English** (it replies in whatever the patient uses), takes **voice input and gives spoken replies in Urdu**, and does real work: it **checks live availability, books, reschedules and cancels appointments, answers questions about fees, timings and doctors, and escalates emergencies to staff**. The demo is set up for a dental clinic in Lahore. Retargeting it to another business means swapping one knowledge file (`app/core/business.py`).
 
 ## Features
 
@@ -12,7 +14,7 @@ Most Pakistani small businesses (clinics, salons, pharmacies, schools) handle cu
 |---|---|
 | 🗣️ Trilingual chat | Urdu (Nastaliq), Roman Urdu and English, with code-switching mirrored naturally |
 | 🎤 Voice | Mic input in Urdu (`ur-PK`) or English; replies read aloud in Urdu |
-| 📅 Real bookings | Checks free 30-minute slots per doctor and books, looks up, reschedules and cancels with a reference code (e.g. `MD-7K2QX`) |
+| 📅 Real bookings | Checks free 30-minute slots per doctor and books, looks up, reschedules and cancels with a reference code (e.g. `RD-7K2QX`) |
 | 🧠 Understands dates | Handles "kal shaam", "اگلے پیر", "this Friday" and similar |
 | 🚨 Safety | Spots red-flag symptoms, points the patient to 1122 or a hospital ER, and raises an emergency alert on the staff dashboard. Never diagnoses or prescribes. |
 | 🖥️ Live front-desk dashboard | Bilingual (English/Urdu), PIN-protected. Bookings, alerts and chats update instantly over WebSocket, with pop-up alerts for emergencies and new bookings (`/admin`) |

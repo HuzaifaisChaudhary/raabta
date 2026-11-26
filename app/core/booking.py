@@ -107,7 +107,7 @@ def appt_public(row) -> dict:
 
 
 def new_ref() -> str:
-    return "MD-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
+    return "RD-" + "".join(random.choices(string.ascii_uppercase + string.digits, k=5))
 
 
 def pick_doctor(service: str, doctor_id: str | None) -> list[str]:
