@@ -5,6 +5,7 @@ const URDU_RE = /[؀-ۿ]/;
 let sessionId = null;
 try { sessionId = sessionStorage.getItem("raabta_sid"); } catch (_) {}
 let speakReplies = false;
+let presentationMode = false;
 let micLang = "ur-PK";
 let busy = false;
 
@@ -214,7 +215,7 @@ if (!SR) {
 
 // ---------- boot ----------
 fetch("/api/health").then((r) => r.json()).then((h) => {
-  $("#mode").textContent = h.mode === "claude" ? "AI" : "Demo";
+  $("#mode").textContent = presentationMode ? "Scripted demo" : h.mode === "claude" ? "AI" : "Demo";
 }).catch(() => { $("#mode").textContent = "Offline"; });
 
 // visualViewport follows the on-screen keyboard on mobile browsers.
@@ -228,3 +229,14 @@ if (new URLSearchParams(location.search).get("embed") === "1") document.body.cla
 fitViewport(); autosize();
 
 addMsg("bot", "السلام علیکم! میں رابطہ ہوں، رابطہ ڈینٹل کلینک کی اسسٹنٹ۔\nاپائنٹمنٹ بک کروانی ہو، فیس یا اوقات پوچھنے ہوں، یا دانت کا کوئی مسئلہ ہو، اردو، رومن اردو یا انگریزی میں لکھیں یا 🎤 دبا کر بولیں۔");
+
+fetch('/api/presentation-status').then(r => r.json()).then(data => {
+  if (data.presentation) {
+    presentationMode = true;
+    $('#demoNote').hidden = false;
+    $('#mode').textContent = 'Scripted demo';
+    speakReplies = true;
+    voiceToggle.setAttribute('aria-pressed', 'true');
+    voiceToggle.textContent = '🔊 آواز';
+  }
+}).catch(() => {});

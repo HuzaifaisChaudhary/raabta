@@ -34,3 +34,9 @@ def poll(sid: str, after: int = 0):
     """Web client polls this to receive staff replies during a human takeover."""
     return {"messages": [m for m in store.get_messages(sid, after) if m["role"] == "staff"],
             "human_active": store.is_human_active(sid)}
+
+
+@router.get('/api/presentation-status')
+def demo_status():
+    import os
+    return {'presentation': os.getenv('PRESENTATION_MODE', '').lower() in ('1', 'true', 'yes') and os.getenv('DEMO_MODE', '').lower() in ('1', 'true', 'yes')}

@@ -292,6 +292,9 @@ def _detect_intent(text: str) -> str:
 
 
 def _demo_turn(msg: IncomingMessage) -> AgentReply:
+    if os.getenv("PRESENTATION_MODE", "").lower() in ("1", "true", "yes"):
+        from .presentation import handle
+        return handle(msg)
     intent = _detect_intent(msg.text)
     tag = "\n\n(ڈیمو موڈ: مکمل AI ایجنٹ کے لیے API key درکار ہے)"
 

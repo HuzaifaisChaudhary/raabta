@@ -185,3 +185,13 @@ After deploying the app at a public HTTPS origin, a clinic site can add:
 It creates a floating button and a lazily loaded `/?embed=1` frame using the script's own origin. No extra frontend framework or CORS setting is required for the iframe. Microphone permission is requested by the browser; cross-origin speech recognition support depends on browser policy. Deployment frame policies must allow the clinic host.
 
 Implementation references: [Twilio signature validation](https://www.twilio.com/docs/usage/security), [Twilio WhatsApp media](https://www.twilio.com/docs/whatsapp/tutorial/send-and-receive-media-messages-whatsapp-python), [faster-whisper usage and VAD](https://github.com/SYSTRAN/faster-whisper).
+
+### Scripted presentation without API credits
+
+Set `DEMO_MODE=1`, `PRESENTATION_MODE=1`, and `REMINDERS_ENABLED=0` in local `.env`, then restart Uvicorn. These switches are enabled in the current local checkout; API keys are preserved. Set both demo switches back to `0` and restart to use Claude again.
+
+The chat labels this as a scripted prototype. Try the suggestion buttons in this order: fees → hours → doctors → sample booking → reminder → **جی** → view booking → cancel. The sample patient is fictional Fatima; each chat gets a separate fictional phone number. Bookings use the next available working day, so Sunday closures and occupied slots do not break the demo. Booking cards, confirmation, cancellation and staff alerts update the real local dashboard through the normal inbox. The reminder button demonstrates the message in web chat; it does not send WhatsApp or mark a real WhatsApp reminder as delivered. Staff takeover and replies still work normally.
+
+Spoken replies are enabled automatically in presentation mode. The existing gTTS speech service is free of Claude/API-key usage but requires internet. A browser Urdu voice, when installed, can speak locally. Browser microphone recognition may also require internet; the suggestion buttons provide a reliable alternative. This is a scripted prototype, not unrestricted AI conversation.
+
+Run `python -m unittest app.channels.test_presentation.PresentationTest.test_scripted_booking_reminder_confirmation_cancel -v` to verify the presentation sequence, including dashboard confirmation and takeover, with Claude calls explicitly blocked.

@@ -81,3 +81,7 @@
   .composer textarea { font-size: 16px; }
   .foot { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
 }
+
+.chips { flex-wrap: wrap; max-height: 155px; overflow-y: auto; flex-shrink: 0; padding-bottom: 6px; }
+.chip { padding: 3px 10px; font-size: 12px; }
+.demo-note { padding: 5px 12px; font-size: 11px; text-align: center; background: var(--warn-soft); color: var(--ink); }
