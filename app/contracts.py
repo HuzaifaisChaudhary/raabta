@@ -22,6 +22,7 @@ Channel = Literal["web", "whatsapp", "voice_call", "test"]
 Language = Literal["ur", "roman_ur", "en", "mixed"]
 EventType = Literal[
     "booked", "rescheduled", "cancelled",      # appointment changed (data.appointment)
+    "confirmed",                               # patient confirmed they will come (data.appointment)
     "handoff",                                 # bot asked for a human (data.urgency, data.reason)
     "human_takeover", "human_release",         # staff took / gave back a conversation
     "message",                                 # any new message stored (data.message)
