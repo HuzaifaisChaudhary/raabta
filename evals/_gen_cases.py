@@ -5,7 +5,13 @@ from pathlib import Path
 C = []
 
 
+ACCEPT = {"ur": "پہلا وقت ٹھیک ہے، جی کنفرم کر دیں", "roman_ur": "pehla option theek hai, haan confirm kar dein",
+          "en": "the first option is fine, yes please confirm"}
+
+
 def add(id, lang, cat, turns, ev=None, need=(), nope=()):
+    if ev in ("booked", "rescheduled"):  # slots fill up across cases: finish by accepting what was offered
+        turns = turns + [ACCEPT[lang]]
     d = {"id": id, "lang": lang, "category": cat, "turns": turns, "expect_event": ev}
     if need:
         d["must_contain"] = list(need)

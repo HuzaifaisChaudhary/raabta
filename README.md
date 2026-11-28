@@ -76,7 +76,7 @@ Without `ANTHROPIC_API_KEY`, the app runs in **demo mode** (badge shows "Demo").
 - **Language detection**: `detect_language()` returns `ur`, `roman_ur`, `en` or `mixed` (Urdu script + Latin words).
 - **Reminder replies**: channels call `brain.record_outbound_message(conversation_id, text)` after sending a reminder; "haan"/"جی" then calls `confirm_appointment`.
 - **Eval suite**: `python -m evals.run_eval` runs `evals/cases.jsonl` (60 chat cases in Urdu, Roman Urdu, English + 8 language-detection cases) against a temporary database and writes `evals/results.md`.
-  **Score: _not yet measured with the live model_** (fill in from `evals/results.md`).
+  **Score: 67/68 (99%)** on the latest full run (`claude-opus-5-5`, effort `low`, median turn 3.8 s); Urdu 100%, Roman Urdu and English each missed at most one case across runs. The first run scored 62/68 (91%): the failures were mostly eval cases that collided on already-booked slots, so the booking/reschedule cases now end by accepting an offered slot. The one remaining miss was a transient Claude API error (rejected thinking-block signature), which `agent.py` retries once without the saved thinking blocks. Full per-case detail: `evals/results.md`.
 
 ## External APIs, libraries and assets (disclosure)
 

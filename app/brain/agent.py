@@ -165,6 +165,39 @@ def _channel_note(msg: IncomingMessage) -> str:
     return " ".join(notes)
 
 
+def _create(system: list, messages: list):
+    """One Claude call. If the API rejects a saved thinking block (signature bound to another
+    conversation/model, e.g. after a server-side fallback), retry once with thinking blocks left out
+    of the request copy. The stored history itself is never modified."""
+    def call(msgs):
+        return client().beta.messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            system=system,
+            tools=TOOL_DEFS,
+            messages=msgs,
+            output_config={"effort": EFFORT},
+            # On a safety-classifier decline, the API retries on a fallback model in the same call.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+    try:
+        return call(messages)
+    except anthropic.BadRequestError as e:
+        if "thinking" not in str(e).lower():
+            raise
+        log.warning("thinking block rejected, retrying without thinking blocks")
+        stripped = []
+        for m in messages:
+            if m["role"] == "assistant" and isinstance(m["content"], list):
+                kept = [b for b in m["content"] if b.get("type") not in ("thinking", "redacted_thinking")]
+                if not kept:
+                    continue  # thinking-only message: nothing left to send
+                m = {**m, "content": kept}
+            stripped.append(m)
+        return call(stripped)
+
+
 def _claude_turn(msg: IncomingMessage) -> AgentReply:
     messages = _load(msg.conversation_id)  # append-only (keeps earlier thinking blocks valid)
     messages.append({"role": "user", "content": msg.text})
@@ -180,17 +213,7 @@ def _claude_turn(msg: IncomingMessage) -> AgentReply:
 
     for _ in range(MAX_TOOL_ROUNDS):
         try:
-            resp = client().beta.messages.create(
-                model=MODEL,
-                max_tokens=16000,
-                system=system,
-                tools=TOOL_DEFS,
-                messages=messages,
-                output_config={"effort": EFFORT},
-                # On a safety-classifier decline, the API retries on a fallback model in the same call.
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",
-            )
+            resp = _create(system, messages)
         except anthropic.AuthenticationError:
             log.exception("Claude auth failed")
             return AgentReply(text="معذرت، سسٹم کی ترتیب میں مسئلہ ہے (API key)۔ براہِ کرم کلینک کو 0300-1234567 پر کال کریں۔",

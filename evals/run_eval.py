@@ -27,7 +27,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)  # .env wins over stray shell variables (e.g. CLAUDE_EFFORT)
 
 from app.core import db  # noqa: E402
 
