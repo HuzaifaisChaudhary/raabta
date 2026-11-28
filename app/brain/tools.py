@@ -3,6 +3,7 @@
 import json
 
 from ..core import booking
+from . import knowledge
 from ..core.booking import DOCTOR_BY_ID, SERVICE_BY_ID, BookingError
 
 TOOL_DEFS = [
@@ -93,6 +94,18 @@ TOOL_DEFS = [
     },
 ]
 
+SEARCH_TOOL = {
+    "name": "search_clinic_documents",
+    "description": "Search the clinic's uploaded documents (price lists, policies, offers) by keywords. Send keywords in BOTH Urdu script and Roman Urdu/English, e.g. 'فیس fee price کراؤن crown'. Returns the best 5 passages with document name and page.",
+    "input_schema": {"type": "object", "properties": {"query": {"type": "string", "description": "Keywords, Urdu + Roman/English"}}, "required": ["query"]},
+}
+
+
+def tool_defs() -> list[dict]:
+    """The search tool is only offered when documents are too big to include in the prompt."""
+    return TOOL_DEFS + [SEARCH_TOOL] if knowledge.use_search() else TOOL_DEFS
+
+
 TOOL_FUNCS = {
     "check_availability": booking.check_availability,
     "book_appointment": booking.book_appointment,
@@ -102,9 +115,10 @@ TOOL_FUNCS = {
     "escalate_to_human": booking.escalate_to_human,
     # booking.confirm_appointment is added by core (Member C); stay importable until it lands.
     "confirm_appointment": getattr(booking, "confirm_appointment", None),
+    "search_clinic_documents": lambda query="": knowledge.search_documents(query),
 }
 
-ALLOWED_ARGS = {t["name"]: set(t["input_schema"]["properties"]) for t in TOOL_DEFS}
+ALLOWED_ARGS = {t["name"]: set(t["input_schema"]["properties"]) for t in TOOL_DEFS + [SEARCH_TOOL]}
 
 
 def run_tool(name: str, args: dict, session_id: str = "") -> tuple[str, bool, dict | None]:
