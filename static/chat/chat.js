@@ -35,6 +35,7 @@ const CARD_TITLES = {
   booked: "✅ اپائنٹمنٹ کنفرم · Booked",
   rescheduled: "🔁 وقت تبدیل · Rescheduled",
   cancelled: "❌ منسوخ · Cancelled",
+  confirmed: "✅ حاضری کی تصدیق · Attendance confirmed",
 };
 
 function addCard(e) {
@@ -65,7 +66,7 @@ function showTyping() {
   return t;
 }
 
-async function send(text) {
+async function send(text, isVoice = false) {
   text = text.trim();
   if (!text || busy) return;
   busy = true; sendBtn.disabled = true;
@@ -75,7 +76,8 @@ async function send(text) {
   try {
     const r = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message: text }),
+      body: JSON.stringify({ session_id: sessionId, message: text, is_voice: isVoice }),
+      signal: AbortSignal.timeout(60000),
     });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
@@ -90,10 +92,11 @@ async function send(text) {
       (data.events || []).forEach(addCard);
       if (speakReplies) speak(data.reply);
     }
-    pollStaff();
+    await pollStaff();
   } catch (e) {
     typing.remove();
-    addMsg("bot", "معذرت، کنکشن کا مسئلہ ہے۔ دوبارہ کوشش کریں۔");
+    addMsg("bot", "سرور سے رابطہ نہیں ہو سکا۔ اپنا انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔ / Could not reach the server. Check your connection and try again.");
+    input.value = text; autosize();
   } finally {
     busy = false; sendBtn.disabled = false; input.focus();
   }
@@ -101,24 +104,26 @@ async function send(text) {
 
 form.addEventListener("submit", (e) => { e.preventDefault(); send(input.value); });
 input.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); }
 });
-function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 120) + "px"; }
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  input.style.overflowY = input.scrollHeight > 120 ? "auto" : "hidden";
+}
 input.addEventListener("input", autosize);
 document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => send(c.textContent)));
 
 // ---------- staff replies (human takeover from the clinic dashboard) ----------
-let lastStaffId = null, staffNoticeShown = false;
+let lastStaffId = 0, staffNoticeShown = false, polling = false;
+try { lastStaffId = Number(sessionStorage.getItem(`${sessionId}:staff`)) || 0; } catch (_) {}
 async function pollStaff() {
-  if (!sessionId) return;
+  if (!sessionId || polling) return;
+  polling = true;
   try {
-    const r = await fetch(`/api/chat/${encodeURIComponent(sessionId)}/messages?after=${lastStaffId || 0}`);
+    const r = await fetch(`/api/chat/${encodeURIComponent(sessionId)}/messages?after=${lastStaffId}`, {signal: AbortSignal.timeout(10000)});
     if (!r.ok) return;
     const { messages, human_active } = await r.json();
-    if (lastStaffId === null) { // first poll after page load: don't replay old replies
-      lastStaffId = messages.length ? messages.at(-1).id : 0;
-      return;
-    }
     for (const m of messages) {
       const b = addMsg("bot", m.text);
       b.classList.add("staff-msg");
@@ -126,10 +131,11 @@ async function pollStaff() {
       who.className = "who"; who.textContent = "👩‍⚕️ Clinic staff · عملہ";
       b.prepend(who);
       lastStaffId = m.id;
+      try { sessionStorage.setItem(`${sessionId}:staff`, String(lastStaffId)); } catch (_) {}
       if (speakReplies) speak(m.text);
     }
     if (!human_active) staffNoticeShown = false;
-  } catch (_) {}
+  } catch (_) {} finally { polling = false; }
 }
 setInterval(pollStaff, 3000);
 pollStaff();
@@ -158,7 +164,7 @@ function speak(text) {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, lang: isUr ? "ur" : "en" }),
   }).then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
-    .then((b) => { audio = new Audio(URL.createObjectURL(b)); audio.play(); })
+    .then((b) => { const url = URL.createObjectURL(b); audio = new Audio(url); audio.onended = audio.onerror = () => URL.revokeObjectURL(url); audio.play().catch(() => URL.revokeObjectURL(url)); })
     .catch(() => {});
 }
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
@@ -193,18 +199,32 @@ if (!SR) {
     rec.onstart = () => { recording = true; mic.classList.add("rec"); speakReplies = true; voiceToggle.setAttribute("aria-pressed", true); voiceToggle.textContent = "🔊 آواز"; };
     rec.onresult = (e) => {
       let interim = "";
-      for (const r of e.results) (r.isFinal ? (finalText = r[0].transcript) : (interim += r[0].transcript));
+      finalText = "";
+      for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript + " ") : (interim += r[0].transcript));
       input.value = finalText || interim; autosize();
     };
-    rec.onerror = () => {};
-    rec.onend = () => { recording = false; mic.classList.remove("rec"); if (input.value.trim()) send(input.value); };
-    rec.start();
+    rec.onerror = (event) => {
+      finalText = ""; input.value = ""; autosize();
+      addMsg("bot", event.error === "not-allowed" ? "مائیک کی اجازت دیں یا لکھ کر بھیجیں۔ / Allow microphone access or type your message." : "آواز واضح نہیں تھی، براہِ کرم دوبارہ بولیں یا لکھ کر بھیجیں۔");
+    };
+    rec.onend = () => { recording = false; mic.classList.remove("rec"); if (finalText.trim()) send(finalText, true); };
+    try { rec.start(); } catch (_) { addMsg("bot", "مائیک دستیاب نہیں، براہِ کرم لکھ کر بھیجیں۔"); }
   };
 }
 
 // ---------- boot ----------
 fetch("/api/health").then((r) => r.json()).then((h) => {
   $("#mode").textContent = h.mode === "claude" ? "AI" : "Demo";
-}).catch(() => {});
+}).catch(() => { $("#mode").textContent = "Offline"; });
+
+// visualViewport follows the on-screen keyboard on mobile browsers.
+function fitViewport() {
+  document.documentElement.style.setProperty("--chat-viewport", `${window.visualViewport?.height || window.innerHeight}px`);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+window.visualViewport?.addEventListener("resize", fitViewport);
+window.addEventListener("resize", fitViewport);
+if (new URLSearchParams(location.search).get("embed") === "1") document.body.classList.add("embedded");
+fitViewport(); autosize();
 
 addMsg("bot", "السلام علیکم! میں رابطہ ہوں، رابطہ ڈینٹل کلینک کی اسسٹنٹ۔\nاپائنٹمنٹ بک کروانی ہو، فیس یا اوقات پوچھنے ہوں، یا دانت کا کوئی مسئلہ ہو، اردو، رومن اردو یا انگریزی میں لکھیں یا 🎤 دبا کر بولیں۔");

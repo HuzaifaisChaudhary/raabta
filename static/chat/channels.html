@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Raabta · Channel controls</title>
+<link rel="stylesheet" href="/static/shared/tokens.css">
+<style>
+body{padding:24px}main{max-width:900px;margin:auto}h1{margin-bottom:8px}section{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;margin:20px 0}button,a{color:var(--brand)}button{padding:12px 20px;border:1px solid var(--brand);border-radius:12px;background:var(--brand-soft);cursor:pointer}button:disabled{opacity:.5}#status{line-height:1.8;white-space:pre-line}#result{white-space:pre-wrap;overflow-wrap:anywhere}#qr{width:260px;max-width:100%;background:white;padding:8px}li{margin:10px 0}audio{max-width:100%}.join{text-align:center}.muted{color:var(--ink-2)}@media print{body{background:white;color:black}.controls,.media,.back{display:none}.join{border:0}#qr{width:340px}.join h2{font-size:36px}}
+</style>
+<script src="/static/chat/channels.js" defer></script>
+</head>
+<body><main>
+<a class="back" href="/admin">← Clinic dashboard / sign in</a>
+<h1>WhatsApp & reminders</h1>
+<p class="muted">Staff channel controls · رابطہ</p>
+<section class="controls"><h2>Day-before reminders</h2>
+<p id="status" role="status">Checking configuration…</p>
+<p>Send tomorrow’s unsent reminders now. The automatic sender runs every 15 minutes from 10 am to 8 pm Pakistan time.</p>
+<button id="send" disabled>Send reminders now</button> <button id="refresh">Refresh</button>
+<p id="result" role="status" aria-live="polite"></p>
+<ul id="due"></ul>
+<p class="muted">Twilio acceptance does not guarantee delivery. Sandbox phones must join and message the bot within the last 24 hours. Failed or uncertain sends are held for review to prevent duplicate reminders.</p>
+</section>
+<section class="join"><h2>Talk to Raabta on WhatsApp</h2><p>Scan, send the join message, then send an Urdu voice note.</p>
+<img id="qr" alt="WhatsApp sandbox join QR code" hidden><p id="qrError"></p>
+<button id="print">Print / save this slide as PDF</button>
+</section>
+<section class="media"><h2>Recent voice notes</h2><p class="muted">Audio files expire after one day. Open a conversation on the dashboard to see the transcript.</p><ul id="media"></ul></section>
+</main></body></html>

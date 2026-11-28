@@ -42,7 +42,7 @@ The code is split into three modules, one per team member, that talk only throug
 | `app/core/` | Member C | SQLite (`db.py`), booking engine with validation (`booking.py`), clinic data (`business.py`), conversation store + live events (`store.py`), dashboard API + `/ws/admin` (`admin_api.py`), analytics (`analytics.py`), document upload (`documents.py`), staff PIN (`auth.py`) |
 | `static/chat/`, `static/admin/` | B, C | Patient chat and staff dashboard (plain HTML/JS) |
 
-Run `python -m tests.smoke_test` before every merge. It checks that the modules still fit together, needs no API key, and should report 20 passing checks.
+Run `python -m tests.smoke_test` before every merge. It checks that the modules still fit together, needs no API key, and currently reports 28 passing checks.
 
 ## Run it
 
@@ -91,6 +91,11 @@ Without `ANTHROPIC_API_KEY`, the app runs in **demo mode** (badge shows "Demo").
 | [Google Fonts](https://fonts.google.com): Noto Nastaliq Urdu, Inter | Urdu Nastaliq and Latin typography | SIL Open Font License |
 | SQLite (Python standard library) | Storage | Public domain |
 | [pypdf](https://github.com/py-pdf/pypdf) | Extract text from uploaded clinic PDFs | BSD-3 |
+| [Twilio Python SDK](https://github.com/twilio/twilio-python) | Signed WhatsApp webhooks, text/audio sending, staff replies and reminders | MIT SDK; Twilio service terms and usage charges |
+| [httpx](https://www.python-httpx.org/) | Bounded authenticated audio downloads; Twilio credentials are not forwarded to media CDN redirects | BSD-3 |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Local Urdu transcription; multilingual Whisper model, CTranslate2, PyAV and Silero VAD | MIT; bundled/transitive components retain their own licenses (CTranslate2 MIT, PyAV BSD-3, Silero VAD MIT; model terms apply) |
+| [qrcode](https://github.com/lincolnloop/python-qrcode) | SVG WhatsApp Sandbox join QR, generated locally | BSD |
+| AI coding assistant: OpenAI Codex | Used to implement and test Member B channels, voice, reminders and chat | n/a |
 | [python-multipart](https://github.com/Kludex/python-multipart) | File uploads in FastAPI | Apache-2.0 |
 | AI coding assistant: Claude Code | Used to help write this codebase | n/a |
 
@@ -98,7 +103,85 @@ The clinic, its doctors, prices and phone numbers are **fictional** demo data.
 
 ## Limitations / next steps
 
-- WhatsApp channel (WhatsApp Business API / Twilio) using the same `agent.chat()` function
-- Automated SMS/WhatsApp reminders the day before an appointment
 - One shared staff PIN; per-staff accounts and HTTPS are needed before real use
 - Speech recognition and synthesis quality for Urdu depends on the browser and Google's services
+
+
+## Member B: WhatsApp, Urdu voice, reminders and widget
+
+All patient messages go through `inbox.receive()`. Staff replies use the same WhatsApp transport as bot replies. Shared contracts, inbox, brain and core files were left unchanged. The channel routers include the reminder lifecycle, so `app/main.py` needs no edits.
+
+### Linux setup and private keys
+
+Run from the repo folder:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.channels.configure
+python -m app.channels.configure --warm-model
+python -m tests.smoke_test
+python -m unittest app.channels.test_channels -v
+uvicorn app.main:app --reload --port 8000
+```
+
+The setup command asks for the Anthropic key and Twilio Auth Token with hidden input. It verifies `.env` is ignored and untracked, sets file permissions to `0600`, and never prints secret values. Blank input preserves an existing value. `.env.example` contains names and empty placeholders only. A local `.env` has been created with a random staff PIN; run the setup command to choose your own PIN and add credentials. Never use `git add -f .env` or paste keys into a commit, screenshot, URL or chat. The Anthropic key is for Claude; it is **not** used for transcription. `DEMO_MODE=1` overrides the key if set.
+
+Whisper downloads its model into ignored `data/whisper/`. `WHISPER_MODEL=small`, `WHISPER_DEVICE=cpu`, and `WHISPER_COMPUTE_TYPE=int8` are the defaults. A model name may also be an existing local model directory. Warm it before the demo so the first note does not wait for a download. An Internet connection is needed for the first model download and for gTTS speech synthesis; transcription then runs locally. `medium` or `large-v3` can improve recognition at a substantial RAM/speed cost. Use a real recorded Urdu note to evaluate quality on the demo laptop.
+
+### Connect the free Twilio WhatsApp Sandbox
+
+1. Open Twilio Console → Messaging → Try it out → Send a WhatsApp message. Join the sandbox from **every** demo phone with its displayed `join two-words` message.
+2. Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_WHATSAPP_FROM` in local `.env` using the setup command. The usual sandbox sender is `whatsapp:+14155238886`; use the actual sender shown by your Console.
+3. Install Cloudflare's `cloudflared`, then run `cloudflared tunnel --url http://localhost:8000`.
+4. Set `PUBLIC_BASE_URL` to the generated **HTTPS origin**, with no path (e.g. `https://example.trycloudflare.com`). In Twilio Sandbox settings, set the incoming webhook to that origin plus `/webhooks/whatsapp`, method **POST**, with no query string. Restart the app after config changes. A restarted temporary tunnel normally needs both URLs updated.
+5. Set `TWILIO_SANDBOX_JOIN_CODE` to your sandbox's two-word code (with or without `join `). Sign in at `/admin`, then open `/admin/channels`. The printable QR slide is generated there from your actual code; use Print → Save as PDF for a pitch slide.
+
+Unsigned or invalid requests are rejected with 403 when the channel is configured; missing public URL configuration returns 503. Valid requests receive empty XML immediately and processing runs in FastAPI BackgroundTasks. Incoming SIDs are deduplicated in SQLite for two days, including across restarts and workers. Background tasks are not a durable job queue: accepted work interrupted by a process crash or failed after an inbox call is held for investigation rather than blindly replayed (which could duplicate bookings). Inspect the channel-owned `channel_incoming` table for `accepted`/`failed` rows. A production deployment needs a durable worker and a delivery/reconciliation policy.
+
+Text is split into messages of at most 1,500 characters. Twilio credentials authenticate downloads from Twilio's media endpoint only; redirected CDN requests carry no credentials. Voice notes are limited to 16 MB and three minutes. Original audio and generated MP3s use random filenames under ignored `static/media/`, with cleanup every 15 minutes and on incoming messages. These are public capability URLs so Twilio can retrieve the MP3; do not use this demo storage for sensitive clinical recordings. The staff-only channel controls list recent audio and the existing dashboard labels the stored transcript as a voice note. `IncomingMessage.audio_url` is populated, but core's existing StoredMessage schema does not retain it; audio lookup lives in the channel-owned table instead.
+
+### Speech-service comparison
+
+This is an implementation comparison, **not a measured Urdu accuracy benchmark**. Local faster-whisper was selected to avoid needing another paid API key.
+
+| Service | Urdu handling | Cost model | Setup / trade-off |
+|---|---|---|---|
+| Local faster-whisper (implemented) | Forces `language="ur"`, VAD and low-confidence filtering; small model quality needs a real-voice check | No API charge; local compute/model download | No extra account; PyAV is pinned below 17 for compatibility with faster-whisper 1.2.x; CPU inference may be slower or less accurate than hosted services |
+| OpenAI transcription (alternative) | Urdu transcription with explicit language; not integrated | Paid API usage | Separate OpenAI key required; Anthropic key cannot be reused |
+| Google Cloud Speech-to-Text (alternative) | Urdu support depends on the selected API/model/region; not integrated | Cloud usage charges / available account allowances | Cloud project, credentials and language/model configuration required |
+
+TTS uses gTTS in Urdu. Incoming audio gets a text reply and a separate MP3 reply; the sandbox generally displays MP3 as an audio attachment, which is not guaranteed to have WhatsApp's native push-to-talk bubble styling. Silent, unsupported or failed transcription gets `معذرت، آواز واضح نہیں تھی، براہِ کرم لکھ کر بھیجیں۔` without sending an invented transcript to the brain. If only TTS fails, the text reply still arrives.
+
+### Reminders and confirmation demo
+
+The sender runs every 15 minutes between **10:00 inclusive and 20:00 exclusive Pakistan time** and selects tomorrow's booked, unreminded appointments using core's public function. Set `REMINDERS_ENABLED=0` to disable automatic sends. A configured staff PIN and Twilio credentials are required for automatic sends; the manual control also requires a staff login and PIN. The **Send reminders now** button at `/admin/channels` posts to `POST /api/admin/reminders/send`. It bypasses the clock window but still selects **tomorrow**, never arbitrary future dates.
+
+Each successful Twilio API acceptance is followed by `brain.record_outbound_message(conversation_id, text)`, `booking.mark_reminder_sent(ref)`, a stored bot message and a `reminder_sent` event. Channel-owned atomic claims prevent simultaneous button clicks/workers from sending the same appointment twice. Rescheduled appointments have a new date/time claim. Network errors are ambiguous: Twilio may already have accepted a send, so failures remain claimed for manual reconciliation; they are not automatically retried. Core cannot atomically commit with Twilio, so a crash after API acceptance may leave an unmarked appointment with a held claim. Inspect `channel_reminders` and Twilio logs before clearing a held claim. “Sent” means API acceptance, not a delivery receipt.
+
+To verify with a phone:
+
+1. Configure the Anthropic key locally and ensure `/api/health` reports `claude`. The offline demo brain cannot confirm `haan` replies.
+2. Join the sandbox and message it from the phone within 24 hours. Book an appointment for tomorrow, on a day the clinic/doctor works, using that phone number.
+3. Sign in at `/admin`, then open `/admin/channels` and click **Send reminders now**. Confirm the text arrives on the phone and the transcript has the reminder.
+4. Reply `haan` or `جی` on WhatsApp. Confirm the dashboard's appointment shows confirmed.
+5. Press the reminder button again and confirm no duplicate arrives. Test takeover, staff reply, Hand back, and an Urdu voice note as well.
+
+**Sandbox constraint:** every recipient must join; free-form outbound messages, including reminders, require an open 24-hour customer service window. A real launch needs WhatsApp-approved templates for reminders outside that window and delivery status handling. See [Twilio's Sandbox docs](https://www.twilio.com/docs/whatsapp/sandbox) and [template guidance](https://www.twilio.com/docs/whatsapp/tutorial/send-whatsapp-notification-messages-templates).
+
+The automated channel suite covers signed/unsigned webhooks, acknowledgements before inbox processing, duplicate SIDs, takeover/release, text splitting, voice metadata/fallbacks, Urdu forcing, media expiry/credential boundaries, protected reminders, atomic reminder claims, real stored brain history, scheduler lifecycle and the dashboard confirmation flag. Its reminder → `haan` → confirmed test **scripts the external Claude tool decision** and uses mocked Twilio delivery; it executes the real inbox, tool dispatcher, booking update and dashboard read. It does not prove live Claude interpretation or actual phone delivery. Those require the phone steps above and real credentials.
+
+### Web chat and one-line embed
+
+Mic messages send `is_voice: true`; typed messages send false. Staff polling keeps a cursor and prevents overlapping requests, so the first reply during takeover is not silently skipped. Connection failures preserve the draft. The composer follows the mobile visual viewport to stay above the keyboard, wraps long Urdu text, and hides the empty textarea scrollbar.
+
+After deploying the app at a public HTTPS origin, a clinic site can add:
+
+```html
+<script src="https://YOUR-HOST/static/widget/raabta.js" defer></script>
+```
+
+It creates a floating button and a lazily loaded `/?embed=1` frame using the script's own origin. No extra frontend framework or CORS setting is required for the iframe. Microphone permission is requested by the browser; cross-origin speech recognition support depends on browser policy. Deployment frame policies must allow the clinic host.
+
+Implementation references: [Twilio signature validation](https://www.twilio.com/docs/usage/security), [Twilio WhatsApp media](https://www.twilio.com/docs/whatsapp/tutorial/send-and-receive-media-messages-whatsapp-python), [faster-whisper usage and VAD](https://github.com/SYSTRAN/faster-whisper).

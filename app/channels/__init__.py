@@ -12,8 +12,8 @@ from .voice import synthesize, transcribe
 
 
 def get_routers():
-    from . import voice, web, whatsapp  # lazy to avoid import cycles with inbox
-    return [web.router, voice.router, whatsapp.router]
+    from . import reminders, voice, web, whatsapp  # lazy to avoid import cycles with inbox
+    return [web.router, voice.router, whatsapp.router, reminders.router]
 
 
 __all__ = ["send_outbound", "transcribe", "synthesize", "get_routers"]
