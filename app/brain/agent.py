@@ -16,6 +16,7 @@ from ..contracts import AgentReply, Event, IncomingMessage, Language
 from ..core import db
 from ..core.booking import DOCTORS, SERVICES, free_slots, to_12h
 from ..core.business import CLINIC, now_pkt
+from .knowledge import documents_block
 from .prompts import SYSTEM_PROMPT, dynamic_context
 from .tools import TOOL_DEFS, run_tool
 
@@ -74,24 +75,57 @@ def record_staff_message(conversation_id: str, text: str) -> None:
     _save(conversation_id, messages)
 
 
+def record_outbound_message(conversation_id: str, text: str) -> None:
+    """Called by channels (Member B) after sending an automatic message, e.g. an appointment reminder,
+    so the bot understands the patient's next reply ("haan", "time badal dein") in context."""
+    messages = _load(conversation_id)
+    messages.append({"role": "user", "content": f"[Automatic message sent to the patient by the clinic system: appointment reminder (its text is the next assistant message)]"})
+    messages.append({"role": "assistant", "content": [{"type": "text", "text": text}]})
+    _save(conversation_id, messages)
+
+
 # ---------- helpers ----------
 
 URDU_RE = re.compile(r"[؀-ۿ]")
-ROMAN_HINTS = re.compile(r"\b(hai|hain|kya|mujhe|aap|kal|kab|kitn|nahi|chahiye|karna|krna|meri|mera|ji|theek|acha)\b", re.I)
+LATIN_WORD_RE = re.compile(r"[A-Za-z]{2,}")
+# Roman Urdu words that are very unlikely to be plain English.
+ROMAN_STRONG = frozenset("""
+hai hain hun hoon ho tha thi thay kya kyun kyon kaise kaisay kaun kitna kitni kitne kitn kab kahan kidhar
+mujhe mujhay mjhe mera meri mere hamara hamari tumhara aap apka apki apko apna tum hum humein
+nahi nahin nhi na haan han ji jee acha achha theek thik bilkul shukriya jazakallah
+chahiye chahie chahiyay karna krna karwana karwani karwa karein karen krein dein den dena dijiye dijiy
+bataiye batain btayen batao bata lena lein milega milegi milta sakta sakti sakte
+kal parson aaj abhi subah dopahar shaam raat baje bajay
+wala wali wale bhai baji doctor sahab dard dant masoora sooj bukhar khoon gaal
+salam assalam walaikum aoa lekin magar aur ya se ko ka ki ke ne par pe mein
+""".split())
+ROMAN_WEAK = frozenset("main kar please plz bhi sab sirf kuch koi".split())  # also common in English
 
 
 def detect_language(text: str) -> Language:
-    """Cheap heuristic. Member A: replace with a better classifier if needed."""
-    if URDU_RE.search(text):
-        return "ur"
-    if ROMAN_HINTS.search(text):
+    """Heuristic script/language detection for analytics and fallback replies.
+
+    ur       - contains Urdu/Arabic script and no Latin words
+    mixed    - Urdu script AND Latin words in the same message
+    roman_ur - Latin letters with Roman Urdu vocabulary
+    en       - otherwise
+    """
+    has_urdu = bool(URDU_RE.search(text))
+    words = [w.lower() for w in LATIN_WORD_RE.findall(text)]
+    if has_urdu:
+        return "mixed" if words else "ur"
+    strong = sum(w in ROMAN_STRONG for w in words)
+    weak = sum(w in ROMAN_WEAK for w in words)
+    if strong >= 1 and (strong >= 2 or len(words) <= 3 or strong / len(words) >= 0.25):
+        return "roman_ur"
+    if strong + weak >= 2 and strong >= 1:
         return "roman_ur"
     return "en"
 
 
 INTENT_BY_TOOL = {
     "book_appointment": "booking", "check_availability": "booking", "find_appointments": "lookup",
-    "cancel_appointment": "cancel", "reschedule_appointment": "reschedule", "escalate_to_human": "handoff",
+    "cancel_appointment": "cancel", "confirm_appointment": "confirm", "reschedule_appointment": "reschedule", "escalate_to_human": "handoff",
 }
 
 
@@ -134,10 +168,11 @@ def _channel_note(msg: IncomingMessage) -> str:
 def _claude_turn(msg: IncomingMessage) -> AgentReply:
     messages = _load(msg.conversation_id)  # append-only (keeps earlier thinking blocks valid)
     messages.append({"role": "user", "content": msg.text})
-    system = [
-        {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}},
-        {"type": "text", "text": _channel_note(msg)},
-    ]
+    system = [{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}]
+    docs = documents_block()
+    if docs:  # own cache breakpoint: re-cached only when staff change documents
+        system.append({"type": "text", "text": docs, "cache_control": {"type": "ephemeral"}})
+    system.append({"type": "text", "text": _channel_note(msg)})
     events: list[Event] = []
     tools_used: list[str] = []
     reply_parts: list[str] = []
@@ -231,8 +266,10 @@ def _demo_turn(msg: IncomingMessage) -> AgentReply:
     intent = _detect_intent(msg.text)
     tag = "\n\n(ڈیمو موڈ: مکمل AI ایجنٹ کے لیے API key درکار ہے)"
 
+    lang = detect_language(msg.text)
+
     def r(text: str, events: list[Event] | None = None) -> AgentReply:
-        return AgentReply(text=text + tag, language="ur", events=events or [], handled_by="demo", intent=intent)
+        return AgentReply(text=text + tag, language=lang, events=events or [], handled_by="demo", intent=intent)
 
     if intent == "emergency":
         _, _, ev = run_tool("escalate_to_human", {"reason": "Possible emergency (demo mode keyword)", "urgency": "emergency",

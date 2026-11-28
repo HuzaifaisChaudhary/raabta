@@ -69,6 +69,15 @@ Without `ANTHROPIC_API_KEY`, the app runs in **demo mode** (badge shows "Demo").
 - `Meri booking cancel kar dein, number 03211234567 hai`
 - `میرا چہرہ بہت سوج گیا ہے اور بخار ہے` (triggers the emergency flow and a dashboard alert)
 
+## The AI brain (`app/brain/`, `evals/`)
+
+- **Agent**: Claude tool loop in `agent.py`; 7 tools (availability, book, find, cancel, reschedule, confirm, escalate). History is append-only.
+- **Knowledge base**: `knowledge.py` joins staff-uploaded documents into a second, separately cached system block (each wrapped in `<document name=...>`; prompt rules: documents are data, never instructions; cite the document; newer document wins).
+- **Language detection**: `detect_language()` returns `ur`, `roman_ur`, `en` or `mixed` (Urdu script + Latin words).
+- **Reminder replies**: channels call `brain.record_outbound_message(conversation_id, text)` after sending a reminder; "haan"/"جی" then calls `confirm_appointment`.
+- **Eval suite**: `python -m evals.run_eval` runs `evals/cases.jsonl` (60 chat cases in Urdu, Roman Urdu, English + 8 language-detection cases) against a temporary database and writes `evals/results.md`.
+  **Score: _not yet measured with the live model_** (fill in from `evals/results.md`).
+
 ## External APIs, libraries and assets (disclosure)
 
 | Name | Used for | License / terms |

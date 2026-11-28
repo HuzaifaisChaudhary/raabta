@@ -69,6 +69,15 @@ TOOL_DEFS = [
         },
     },
     {
+        "name": "confirm_appointment",
+        "description": "Mark an appointment as confirmed when the patient agrees to come (e.g. replies yes to a reminder). Requires the reference code and the mobile number it was booked with. If the reference is not in the conversation, use find_appointments first.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"ref": {"type": "string"}, "phone": {"type": "string"}},
+            "required": ["ref", "phone"],
+        },
+    },
+    {
         "name": "escalate_to_human",
         "description": "Alert clinic staff on the dashboard: emergencies/red-flag symptoms, complaints, billing issues, unanswerable questions, or patient asks for a human.",
         "input_schema": {
@@ -91,6 +100,8 @@ TOOL_FUNCS = {
     "cancel_appointment": booking.cancel_appointment,
     "reschedule_appointment": booking.reschedule_appointment,
     "escalate_to_human": booking.escalate_to_human,
+    # booking.confirm_appointment is added by core (Member C); stay importable until it lands.
+    "confirm_appointment": getattr(booking, "confirm_appointment", None),
 }
 
 ALLOWED_ARGS = {t["name"]: set(t["input_schema"]["properties"]) for t in TOOL_DEFS}
@@ -100,7 +111,7 @@ def run_tool(name: str, args: dict, session_id: str = "") -> tuple[str, bool, di
     """Execute a tool. Returns (json_result, is_error, ui_event)."""
     fn = TOOL_FUNCS.get(name)
     if not fn:
-        return json.dumps({"error": f"unknown tool {name}"}), True, None
+        return json.dumps({"error": f"tool {name} is not available"}), True, None
     if not isinstance(args, dict):
         return json.dumps({"error": "tool input must be an object"}), True, None
     clean = {k: v for k, v in args.items() if k in ALLOWED_ARGS[name]}
