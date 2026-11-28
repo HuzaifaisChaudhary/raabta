@@ -18,7 +18,7 @@ from ..core.booking import DOCTORS, SERVICES, free_slots, to_12h
 from ..core.business import CLINIC, now_pkt
 from .knowledge import documents_block
 from .prompts import SYSTEM_PROMPT, dynamic_context
-from .tools import TOOL_DEFS, run_tool
+from .tools import run_tool, tool_defs
 
 log = logging.getLogger("brain")
 
@@ -174,7 +174,7 @@ def _create(system: list, messages: list):
             model=MODEL,
             max_tokens=16000,
             system=system,
-            tools=TOOL_DEFS,
+            tools=tool_defs(),
             messages=msgs,
             output_config={"effort": EFFORT},
             # On a safety-classifier decline, the API retries on a fallback model in the same call.
@@ -209,6 +209,7 @@ def _claude_turn(msg: IncomingMessage) -> AgentReply:
     events: list[Event] = []
     tools_used: list[str] = []
     reply_parts: list[str] = []
+    scratch_parts: list[str] = []
     lang = detect_language(msg.text)
 
     for _ in range(MAX_TOOL_ROUNDS):
@@ -228,7 +229,12 @@ def _claude_turn(msg: IncomingMessage) -> AgentReply:
         content = _dump(resp.content)
         text = _text_of(content)
         if text:
-            reply_parts.append(text)
+            # Text written before a tool call is the model thinking aloud ("Today is Saturday so...").
+            # Only the final response of the turn is shown to the patient.
+            if resp.stop_reason == "tool_use":
+                scratch_parts.append(text)
+            else:
+                reply_parts.append(text)
 
         if resp.stop_reason == "refusal":
             messages.append({"role": "assistant", "content": content or [{"type": "text", "text": "..."}]})
