@@ -1,0 +1,19 @@
+# One-click deploy: Render dashboard > New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: raabta
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE            # scripted demo: no API credit needed
+        value: "1"
+      - key: PRESENTATION_MODE
+        value: "1"
+      - key: REMINDERS_ENABLED
+        value: "0"
+      - key: ADMIN_PIN            # staff dashboard PIN: set it in the Render dashboard
+        sync: false
+      # For the real AI later: set DEMO_MODE=0, PRESENTATION_MODE=0 and add ANTHROPIC_API_KEY.
+      - key: ANTHROPIC_API_KEY
+        sync: false
