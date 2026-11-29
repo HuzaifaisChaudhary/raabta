@@ -195,3 +195,13 @@ The chat labels this as a scripted prototype. Try the suggestion buttons in this
 Spoken replies are enabled automatically in presentation mode. The existing gTTS speech service is free of Claude/API-key usage but requires internet. A browser Urdu voice, when installed, can speak locally. Browser microphone recognition may also require internet; the suggestion buttons provide a reliable alternative. This is a scripted prototype, not unrestricted AI conversation.
 
 Run `python -m unittest app.channels.test_presentation.PresentationTest.test_scripted_booking_reminder_confirmation_cancel -v` to verify the presentation sequence, including dashboard confirmation and takeover, with Claude calls explicitly blocked.
+
+### Scripted conversation engine (demo without API credit)
+
+`app/brain/presentation.py` is a deterministic receptionist for demos when no API credit is available. **It is not the AI**: every reply is a pre-written template (the chat shows a "Scripted demo" label), but the actions are real. Free slots come from the booking engine, and bookings, cancellations, reschedules and staff alerts are written to the database and appear on the dashboard. It mirrors the patient's script (Urdu, Roman Urdu, English), runs a multi-turn booking (day, slot, name + phone, confirmation, reference code), handles cancel/reschedule with reference + phone, emergencies (1122 + red alert), safety refusals, and answers from uploaded documents by naming the document. The chip buttons keep Member B's original scenario.
+
+Check it offline: `python -m evals.demo_script_check`. Switch on with `DEMO_MODE=1` and `PRESENTATION_MODE=1`; set both to `0` and add `ANTHROPIC_API_KEY` for the real Claude agent.
+
+### Deploy
+
+GitHub only hosts the code (Pages cannot run a FastAPI server). A `Dockerfile` and `render.yaml` are included: on https://render.com choose New > Blueprint, pick this repo, and set `ADMIN_PIN`. The free tier sleeps when idle and its disk is temporary (data resets on restart), which is fine for a demo. Locally: `uvicorn app.main:app --port 8000`.
